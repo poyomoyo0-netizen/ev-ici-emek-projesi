@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ev İçi Görünmeyen Emek Çarkı</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    /* Eski sevdiğin renk geri geldi */
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: white;
+    overflow: hidden;
+    padding: 15px;
+}
+
+#wheel-container {
+    position: relative;
+    /* Çark büyütüldü */
+    width: 92vw;
+    max-width: 450px;
+    aspect-ratio: 1/1;
+    margin-bottom: 20px;
+    transition: filter 0.5s ease;
+}
+
+.glow-active {
+    filter: drop-shadow(0 0 25px #fff) drop-shadow(0 0 50px #fdbb2d);
+}
+
+canvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 8px solid #fff;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+}
+
+.pointer {
+    position: absolute;
+    bottom: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 22px solid transparent;
+    border-right: 22px solid transparent;
+    border-bottom: 45px solid white; 
+    z-index: 20;
+    filter: drop-shadow(0 5px 10px rgba(0,0,0,0.3));
+    transition: transform 0.05s;
+}
+
+button {
+    /* Buton biraz daha aşağı alındı */
+    margin-top: 40px;
+    padding: 18px 60px;
+    font-size: 24px;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    font-weight: bold;
+    color: #333;
+    background: #ffca28;
+    box-shadow: 0 6px 0 #c79a00;
+    transition: all 0.1s;
+    user-select: none;
+    z-index: 30;
+}
+
+button:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #c79a00;
+}
+
+#result {
+    margin-top: 20px;
+    height: 40px;
+    font-size: 26px;
+    font-weight: bold;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    color: #fff;
+}
+
+#info-box {
+    margin-top: 25px;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(5px);
+    border-radius: 15px;
+    width: 95%;
+    max-width: 600px;
+    min-height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.5;
+    border-left: 6px solid #ffca28;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+}
+</style>
+</head>
+
+<body>
+
+<div id="wheel-container">
+    <canvas id="wheel" width="800" height="800"></canvas>
+    <div id="pointer" class="pointer"></div>
+</div>
+
+<button id="spinBtn" onclick="spin()">BAŞLAT!</button>
+
+<div id="result"></div>
+<div id="info-box">Çarkı çevirerek görünmeyen emek gerçeklerini keşfedin.</div>
+
+<script>
+const tasks = ["Bulaşık", "Çamaşır", "Yer Silme", "Toz Alma", "Ütü Yap", "Yemek", "Bakım", "Market"];
+const colors = ["#ff6b6b", "#feca57", "#48dbfb", "#1dd1a1", "#5f27cd", "#ff9ff3", "#00d2d3", "#ff9f43"];
+
+const infoNotes = [
+    "Türkiye'de kadınlar günde ortalama 4 saat 35 dakikasını ev işlerine ayırırken, erkeklerde bu süre 53 dakikadır.",
+    "İkinci Vardiya: Kadınların ücretli işten sonra eve gelip ücretsiz ev işlerine devam etmesi sürecidir.",
+    "Kadınların ücretsiz bakım emeğinin küresel ekonomik değeri yıllık 10.8 trilyon dolardır.",
+    "Zihinsel Yük (Mental Load): Evdeki ihtiyaçları planlamak ve organize etmek çoğunlukla kadınların omuzlarındadır.",
+    "Kadınlar aile üyelerinin duygusal refahını sağlama konusunda 'görünmeyen bir psikolojik emek' harcar.",
+    "Ev işleri paylaşıldığında hanedeki genel mutluluk oranı %30'a kadar artış göstermektedir.",
+    "Çamaşır yıkamaktan ziyade, çamaşırın ne zaman yıkanacağını düşünmek zihinsel bir emektir.",
+    "Pandemi döneminde kadınların ev içi iş yükü dünya genelinde %40 oranında artmıştır.",
+    "Kadınların ücretsiz emeği, küresel ekonominin devamlılığı için hayati ama gizli bir yakıttır.",
+    "Ebeveyn toplantıları ve çocukların sosyal takibi çoğunlukla kadınlar tarafından yönetilen bir emektir.",
+    "Kadınlar için ev işleri, dinlenme ve uyku sürelerinden çalınan 'ikinci bir mesai' anlamına gelir.",
+    "Zihinsel yük, kadınların kariyer gelişimindeki en büyük 'görünmez' engellerden biridir.",
+    "Evdeki stokları (deterjan, gıda) kontrol etmek kadınların sürekli çalışan arka plan zihnidir.",
+    "Ücretsiz bakım emeği tanınmadan gerçek bir toplumsal cinsiyet eşitliği sağlanamaz.",
+    "Duygusal İşçilik: Kadınların evdeki huzuru korumak için kendi duygularını yönetme çabasıdır.",
+    "Ev işlerinin 'sevgiyle yapıldığı' varsayımı, bu emeğin ekonomik değerini gölgelemektedir.",
+    "Kız çocukları, ev işlerine erkek çocuklarına göre çok daha erken yaşta dahil edilmektedir.",
+    "Evin 'yönetimsel emeği', profesyonel bir şirketin operasyon yönetimi kadar karmaşıktır.",
+    "Kadınlar günde 12.5 milyar saatten fazla ücretsiz bakım çalışması yürütmektedir.",
+    "Zihinsel yükü azaltmanın tek yolu, işleri 'yardım ederek' değil 'sorumluluk alarak' paylaşmaktır.",
+    "Evdeki dijital işler ve fatura takibi günümüzün yeni nesil görünmeyen emeğidir.",
+    "Kadınların çok yönlü olması (multitasking) bir yetenek değil, aşırı yüklenme sonucudur.",
+    "Bakım emeği sabır, empati ve zaman gerektiren profesyonel düzeyde bir beceridir.",
+    "Mutfak yönetimi, sadece yemek pişirmek değil bütünsel bir sağlık ve bütçe yönetimidir.",
+    "Kadınların ücretsiz emeği, devletlerin sosyal hizmet açıklarını kapatan gizli bir destektir.",
+    "Akşam yemeği planlamak, bazen yemeği pişirmekten daha fazla enerji tüketir.",
+    "Hafta sonları kadınlar için genelde 'ev işlerini biriktirip yapma' gününe dönüşür.",
+    "Ev içi emeğin değersizleşmesi, toplumsal cinsiyet rollerinin bir sonucudur.",
+    "Bir annenin 'her şeyi bilmesi', her şeyi takip etmek zorunda kaldığı devasa bir mesaidir.",
+    "Emek sadece para getirdiğinde değil, topluma fayda sağladığında değerlidir.",
+    "Kadınların ev işi yükü azaldıkça, sosyal ve siyasi alandaki temsiliyetleri artmaktadır.",
+    "Duygusal emek, aile içindeki bağların kopmamasını sağlayan görünmez bir tutkaldır.",
+    "Evi 'çekip çevirmek' aslında büyük bir lojistik ve insan kaynağı yönetimidir.",
+    "Kadınların ücretsiz emeği olmasaydı, piyasa ekonomisi bu kadar hızlı dönemezdi.",
+    "Ev işleri cinsiyetsizdir; ancak toplumsal algı bu yükü kadınların üzerine yıkmaktadır.",
+    "Zihinsel yükün paylaşılması, kadınlardaki tükenmişlik hissini ciddi oranda azaltır.",
+    "Ücretsiz emek, kadınların ekonomik bağımsızlığının önündeki en büyük yapısal sorundur.",
+    "Aile sağlığını ve randevuları takip etmek kadınların üstlendiği gizli bir 'sağlık emeği'dir.",
+    "Toplumun ayakta kalması, kadınların her gün sessizce harcadığı bu devasa emeğe bağlıdır.",
+    "TÜBİTAK Proje Notu: Görünmeyen emeği fark etmek, eşitlikçi bir geleceğin temelidir."
+];
+
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const pointer = document.getElementById("pointer");
+const wheelContainer = document.getElementById("wheel-container");
+const infoBox = document.getElementById("info-box");
+
+const center = canvas.width / 2;
+const radius = center;
+const sliceAngle = (2 * Math.PI) / tasks.length;
+
+let rotation = 0;
+let isSpinning = false;
+let lastSliceIndex = -1;
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTick() {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.08);
+}
+
+function drawWheel(rot = 0) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    tasks.forEach((task, i) => {
+        const startAngle = i * sliceAngle + rot;
+        const endAngle = startAngle + sliceAngle;
+        ctx.beginPath();
+        ctx.moveTo(center, center);
+        ctx.arc(center, center, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = colors[i];
+        ctx.fill();
+        ctx.save();
+        ctx.translate(center, center);
+        ctx.rotate(startAngle + sliceAngle / 2);
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "white";
+        ctx.font = "bold 32px Arial";
+        ctx.fillText(task, radius - 60, 0);
+        ctx.restore();
+    });
+    ctx.beginPath();
+    ctx.arc(center, center, 70, 0, 2 * Math.PI);
+    ctx.fillStyle = "white";
+    ctx.fill();
+    ctx.fillStyle = "#333";
+    ctx.font = "bold 24px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("CEZA", center, center - 10);
+    ctx.fillText("ÇARKI", center, center + 25);
+}
+
+drawWheel();
+
+function spin() {
+    if (isSpinning) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    isSpinning = true;
+    wheelContainer.classList.remove("glow-active");
+    infoBox.style.opacity = "0";
+    document.getElementById("result").innerText = "Çark Dönüyor..."; 
+    const randomSpin = Math.random() * 2 * Math.PI;
+    const spins = (8 + Math.random() * 4) * 2 * Math.PI; 
+    const finalRotation = rotation + spins + randomSpin; 
+    const duration = 5000;
+    const start = performance.now();
+    const initialRotation = rotation;
+
+    function animate(now) {
+        const elapsed = now - start;
+        const progress = Math.min(elapsed / duration, 1);
+        const easeOut = 1 - Math.pow(1 - progress, 4);
+        rotation = initialRotation + (finalRotation - initialRotation) * easeOut;
+        drawWheel(rotation);
+        const normalizedRotation = rotation % (2 * Math.PI);
+        const currentSliceIndex = Math.floor(((Math.PI/2 - normalizedRotation + 4*Math.PI) % (2 * Math.PI)) / sliceAngle);
+        if (currentSliceIndex !== lastSliceIndex) {
+            playTick();
+            pointer.style.transform = "translateX(-50%) translateY(10px)";
+            setTimeout(() => { pointer.style.transform = "translateX(-50%) translateY(0)"; }, 50);
+            lastSliceIndex = currentSliceIndex;
+        }
+        if (progress < 1) requestAnimationFrame(animate);
+        else { isSpinning = false; determineResult(); }
+    }
+    requestAnimationFrame(animate);
+}
+
+function determineResult() {
+    const normalizedRotation = rotation % (2 * Math.PI);
+    const index = Math.floor(((Math.PI/2 - normalizedRotation + 4*Math.PI) % (2 * Math.PI)) / sliceAngle);
+    document.getElementById("result").innerText = "SEÇİLEN: " + tasks[index];
+    wheelContainer.classList.add("glow-active");
+    const randomInfo = infoNotes[Math.floor(Math.random() * infoNotes.length)];
+    infoBox.innerText = randomInfo;
+    infoBox.style.opacity = "1";
+}
+</script>
+
+</body>
+</html>
